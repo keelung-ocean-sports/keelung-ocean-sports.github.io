@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContent } from "@/lib/cms";
-import { formatDate, isProxyPhoto, lineUrl, mediaMap, registrationOpen } from "@/lib/view";
+import { formatDate, lineUrl, mediaMap, registrationOpen } from "@/lib/view";
 import { photoPlan } from "@/lib/photo-plan";
 import { StatusBadge, TypeChips } from "@/components/cards";
 import { Gallery } from "@/components/Gallery";
@@ -47,8 +47,9 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   const plan = photoPlan(c);
   const cover = plan.one(`act.hero:${a.id}`);
   const photos = plan.many(`act.gallery:${a.id}`);
-  // 示意照（他場借用）不算進本場照片數
-  const photoTotal = c.media.filter((m) => m.activityId === a.id && m.kind === "照片" && !isProxyPhoto(m)).length;
+  // 從其他場次借用的照片（拍攝日期不同）不算進本場照片數，相簿也不顯示其拍攝日期
+  const ownDate = (m: { date?: string }) => !m.date || m.date === a.date;
+  const photoTotal = c.media.filter((m) => m.activityId === a.id && m.kind === "照片" && ownDate(m)).length;
   // 站內影片（/media/…mp4）；YouTube 影片放在故事頁
   const videos = c.media.filter((m) => m.activityId === a.id && m.kind === "影片" && /\.mp4$/i.test(m.src) && m.src.startsWith("/"));
   const story = c.stories.find((s) => s.activityId === a.id);
@@ -82,7 +83,6 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
           <>
             <div className="absolute inset-0 -z-10"><Photo m={cover} className="h-full w-full" sizes="100vw" priority /></div>
             <div className="absolute inset-0 -z-10 bg-gradient-to-t from-deep-900/95 via-deep-900/50 to-deep-900/20" />
-            {isProxyPhoto(cover) ? <p className="absolute bottom-3 right-4 max-w-[70%] text-right text-xs text-white/80">{cover.caption}</p> : null}
           </>
         ) : null}
         <div className={`container-page flex flex-col justify-end py-12 sm:py-16 ${cover ? "min-h-[56svh]" : ""}`}>
@@ -126,7 +126,6 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
                     {m ? (
                       <figure className={i % 2 ? "md:order-2" : ""}>
                         <Photo m={m} className="aspect-[4/3] rounded-3xl" sizes="(max-width: 768px) 100vw, 40vw" />
-                        {isProxyPhoto(m) ? <figcaption className="mt-2 text-sm text-ink-soft">{m.caption}</figcaption> : null}
                       </figure>
                     ) : null}
                     <div>
@@ -160,7 +159,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
             <section>
               <h2 className="text-2xl font-black">活動照片</h2>
               <p className="mt-1 text-sm text-ink-soft">點照片放大，可左右滑動或用方向鍵切換。</p>
-              <div className="mt-4"><Gallery items={photos.map((m) => ({ id: m.id, src: m.src, alt: m.alt, caption: m.caption, pending: m.consent !== "已授權", date: m.date }))} /></div>
+              <div className="mt-4"><Gallery items={photos.map((m) => ({ id: m.id, src: m.src, alt: m.alt, caption: m.caption, pending: m.consent !== "已授權", date: ownDate(m) ? m.date : undefined }))} /></div>
             </section>
           ) : null}
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Activity, Content, Story } from "@/lib/cms-types";
 import type { Media } from "@/lib/schema";
 import { photoPlan } from "@/lib/photo-plan";
-import { STATUS_STYLE, TYPE_SHORT, formatDate, isProxyPhoto, registrationOpen, splitList } from "@/lib/view";
+import { STATUS_STYLE, TYPE_SHORT, formatDate, registrationOpen, splitList } from "@/lib/view";
 import { Icon } from "./Icon";
 import { Photo } from "./Photo";
 
@@ -32,7 +32,6 @@ export function ActivityCard({ a, c, photo }: { a: Activity; c: Content; photo?:
           {cover ? (
             <>
               <Photo m={cover} className="absolute inset-0" sizes="(max-width: 768px) 100vw, 33vw" />
-              {isProxyPhoto(cover) ? <span className="absolute right-3 top-3 rounded-full bg-deep-900/75 px-2.5 py-1 text-[12px] font-bold text-white">示意照</span> : null}
             </>
           ) : (
             <div className="absolute inset-0 grid place-items-center text-white/30"><Icon name="wave" className="h-16 w-16" /></div>
