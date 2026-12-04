@@ -16,7 +16,7 @@ export type ActivityLite = {
   location: string;
   status: string;
   result: string;
-  cover?: { src: string; alt: string; pending: boolean };
+  cover?: { src: string; alt: string; pending: boolean; proxy?: boolean };
 };
 
 function monthKey(d: string) {
@@ -132,6 +132,7 @@ export function ActivityBrowser({ items, today }: { items: ActivityLite[]; today
                             {a.cover ? <Image src={a.cover.src} alt="" fill sizes="(max-width: 640px) 112px, 224px" className="object-cover transition-transform duration-700 group-hover:scale-105" /> : (
                               <Icon name="wave" className="absolute inset-0 m-auto h-10 w-10 text-white/30" />
                             )}
+                            {a.cover?.proxy ? <span className="absolute bottom-2 right-2 rounded-full bg-deep-900/75 px-2 py-0.5 text-[11px] font-bold text-white">示意照</span> : null}
                             <span className="absolute left-2 top-2 rounded-lg bg-white/95 px-2 py-1 text-center leading-tight shadow">
                               <span className="block text-lg font-black text-deep sm:text-xl">{Number(a.date.slice(5, 7))}/{Number(a.date.slice(8, 10))}</span>
                               <span className="block text-[11px] font-bold text-teal">週{formatDate(a.date).weekday}</span>

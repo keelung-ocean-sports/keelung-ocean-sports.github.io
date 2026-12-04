@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getContent } from "@/lib/cms";
-import { lineUrl, splitList, todayTaipei } from "@/lib/view";
+import { isProxyPhoto, lineUrl, splitList, todayTaipei } from "@/lib/view";
 import { photoPlan } from "@/lib/photo-plan";
 import { ActivityBrowser, type ActivityLite } from "@/components/ActivityBrowser";
 import { Callout, LineCta, PageHero } from "@/components/ui";
@@ -16,7 +16,7 @@ export default async function ActivitiesPage() {
     return {
       id: a.id, year: a.year, name: a.name, types: splitList(a.types), date: a.date, slot: a.slot,
       location: a.location, status: a.status, result: a.result,
-      cover: cover ? { src: cover.src, alt: cover.alt, pending: cover.consent !== "已授權" } : undefined,
+      cover: cover ? { src: cover.src, alt: cover.alt, pending: cover.consent !== "已授權", proxy: isProxyPhoto(cover) } : undefined,
     };
   });
   const hasUpcoming = items.some((a) => a.status !== "已完成" && a.date >= todayTaipei());

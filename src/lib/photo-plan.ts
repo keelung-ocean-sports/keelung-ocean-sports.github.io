@@ -44,6 +44,9 @@ export function photoPlan(c: Content): PhotoPlan {
     return [...list.filter((m) => !m.date || m.date === actDate.get(id)), ...list.filter((m) => m.date && m.date !== actDate.get(id))];
   };
 
+  /** 示意照：拍攝日期與所屬活動不同（他場拍攝），只用在所屬活動自己的版位 */
+  const isProxy = (m: Media) => !!m.date && !!m.activityId && m.date !== actDate.get(m.activityId);
+
   const take = (slot: string, pool: Media[], n = 1, prefer: string[] = []) => {
     const out: Media[] = [];
     for (const id of prefer) {
@@ -63,18 +66,18 @@ export function photoPlan(c: Content): PhotoPlan {
     for (const m of free(photos)) counts.set(m.activityId, (counts.get(m.activityId) ?? 0) + 1);
     // 依剩餘照片多寡排序後，各場輪流取一張，避免同一區塊全是同一場
     const groups = new Map<string, Media[]>();
-    const proxy = (m: Media) => !!m.date && m.date !== actDate.get(m.activityId);
-    const pool = free(list).filter((m) => m.activityId);
-    for (const m of [...pool.filter((m) => !proxy(m)), ...pool.filter(proxy)]) groups.set(m.activityId, [...(groups.get(m.activityId) ?? []), m]);
+    // 示意照（他場拍攝、借給無照片場次用）只留在該場活動頁，不進主題與成果版位
+    const pool = free(list).filter((m) => m.activityId && !isProxy(m));
+    for (const m of pool) groups.set(m.activityId, [...(groups.get(m.activityId) ?? []), m]);
     const ordered = [...groups.entries()].sort((x, y) => (counts.get(y[0]) ?? 0) - (counts.get(x[0]) ?? 0)).map(([, ms]) => ms);
     const out: Media[] = [];
     for (let i = 0; ordered.some((ms) => ms[i]); i++) for (const ms of ordered) if (ms[i]) out.push(ms[i]);
     return out;
   };
   const roomiest = () => roomiestOf(photos);
-  const tagged = (usage: string) => [...photos.filter((m) => has(m, usage) || splitList(m.theme).includes(usage)), ...roomiest()];
+  const tagged = (usage: string) => [...photos.filter((m) => !isProxy(m)).filter((m) => has(m, usage) || splitList(m.theme).includes(usage)), ...roomiest()];
   const themed = (key: string) => {
-    const list = photos.filter((m) => splitList(m.theme).includes(key));
+    const list = photos.filter((m) => !isProxy(m) && splitList(m.theme).includes(key));
     return list.length ? [...list.filter((m) => has(m, "首頁主題")), ...roomiestOf(list)] : roomiest();
   };
 
@@ -92,7 +95,7 @@ export function photoPlan(c: Content): PhotoPlan {
     take(`results.hero:${y.year}`, [...photos.filter((m) => m.year === y.year && has(m, "成果館主視覺")), ...photos.filter((m) => m.year === y.year && has(m, "年度精選"))]);
     for (const id of RESULT_HIGHLIGHTS[y.year] ?? []) {
       const a = acts.find((x) => x.id === id);
-      if (a) take(`results.hl:${id}`, actPhotos(id), 1, [a.coverId]);
+      if (a) take(`results.hl:${id}`, actPhotos(id).filter((m) => !isProxy(m)), 1, [a.coverId]);
     }
   }
 
@@ -101,8 +104,8 @@ export function photoPlan(c: Content): PhotoPlan {
   for (const s of stories) take(`story.cover:${s.id}`, actPhotos(s.activityId), 1, [s.coverId, ...splitList(s.photoIds)]);
   for (const a of withPhotos) take(`act.card:${a.id}`, actPhotos(a.id));
   for (const s of stories) take(`story.card:${s.id}`, actPhotos(s.activityId), 1, splitList(s.photoIds));
-  for (const a of withPhotos) take(`results.tl:${a.id}`, actPhotos(a.id));
-  for (const a of [...withPhotos].reverse().slice(0, 6)) take(`home.recent:${a.id}`, actPhotos(a.id));
+  for (const a of withPhotos) take(`results.tl:${a.id}`, actPhotos(a.id).filter((m) => !isProxy(m)));
+  for (const a of withPhotos.filter((a) => actPhotos(a.id).some((m) => !isProxy(m))).reverse().slice(0, 6)) take(`home.recent:${a.id}`, actPhotos(a.id).filter((m) => !isProxy(m)));
   for (const s of [...stories].reverse().slice(0, 3)) take(`home.story:${s.id}`, actPhotos(s.activityId));
 
   // 3. 主題頁

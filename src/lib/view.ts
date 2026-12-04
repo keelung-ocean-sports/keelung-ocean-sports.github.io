@@ -108,3 +108,6 @@ const PROGRAM_VISUALS: Record<string, { src: string; alt: string; w: number; h: 
   "115": { src: "/brand/115-program-visual-sports-for-all-320.webp", alt: "115年山海運動聚落主計畫視覺：全民 To go／SPORTS FOR ALL", w: 320, h: 300 },
 };
 export const programVisual = (year: string) => PROGRAM_VISUALS[year];
+
+/** 示意照：從其他場次借用的照片（說明以「示意照」開頭），畫面上需標示 */
+export const isProxyPhoto = (m?: { caption?: string } | null) => !!m?.caption?.startsWith("示意照");
