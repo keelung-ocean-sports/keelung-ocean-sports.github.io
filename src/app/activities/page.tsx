@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getContent } from "@/lib/cms";
-import { lineUrl, splitList, todayTaipei, mediaMap } from "@/lib/view";
+import { lineUrl, splitList, todayTaipei } from "@/lib/view";
+import { photoPlan } from "@/lib/photo-plan";
 import { ActivityBrowser, type ActivityLite } from "@/components/ActivityBrowser";
 import { Callout, LineCta, PageHero } from "@/components/ui";
 
@@ -9,9 +10,9 @@ export const metadata: Metadata = { title: "海洋活動與報名", description:
 
 export default async function ActivitiesPage() {
   const c = await getContent();
-  const mm = mediaMap(c);
+  const plan = photoPlan(c);
   const items: ActivityLite[] = c.activities.map((a) => {
-    const cover = a.coverId ? mm.get(a.coverId) : undefined;
+    const cover = plan.one(`act.card:${a.id}`);
     return {
       id: a.id, year: a.year, name: a.name, types: splitList(a.types), date: a.date, slot: a.slot,
       location: a.location, status: a.status, result: a.result,

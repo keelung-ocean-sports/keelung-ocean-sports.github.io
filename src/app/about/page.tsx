@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getContent } from "@/lib/cms";
-import { lineUrl, mediaByUsage, parsePartners } from "@/lib/view";
+import { lineUrl, parsePartners } from "@/lib/view";
+import { photoPlan } from "@/lib/photo-plan";
 import { Icon } from "@/components/Icon";
 import { Photo } from "@/components/Photo";
 import { Callout, LineCta, PageHero, SectionTitle } from "@/components/ui";
@@ -14,12 +15,14 @@ export default async function AboutPage() {
   const c = await getContent();
   const s = c.settings;
   const partners = Array.from(new Map(c.years.flatMap((y) => parsePartners(y.partners)).map((p) => [p.name, p])).values());
-  const photo = mediaByUsage(c, "故事封面")[0];
-  const teamPhoto = c.media.find((m) => m.id === "M115-0719-team-photo");
+  const plan = photoPlan(c);
+  const photo = plan.one("about.photo");
+  const teamPhoto = plan.one("about.team");
+  const heroPhoto = plan.one("about.hero");
 
   return (
     <>
-      <PageHero eyebrow="ABOUT US" title="關於我們" lead="一個從基隆外木山海岸出發、長期經營的公益海洋運動俱樂部。" image={teamPhoto ?? photo} />
+      <PageHero eyebrow="ABOUT US" title="關於我們" lead="一個從基隆外木山海岸出發、長期經營的公益海洋運動俱樂部。" image={heroPhoto} />
 
       <section className="container-page grid gap-10 py-16 lg:grid-cols-2 lg:items-center">
         <div>

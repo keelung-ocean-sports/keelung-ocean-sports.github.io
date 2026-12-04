@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getContent } from "@/lib/cms";
-import { achievement, pickMedia } from "@/lib/view";
+import { achievement } from "@/lib/view";
+import { photoPlan } from "@/lib/photo-plan";
 import { CountUp } from "@/components/CountUp";
 import { SelfRating } from "@/components/SelfRating";
 import { Icon } from "@/components/Icon";
@@ -40,7 +41,7 @@ const SOP = [
 
 export default async function FitnessPage() {
   const c = await getContent();
-  const hero = pickMedia(c, ["M115-0801-am-tent-briefing"])[0];
+  const hero = photoPlan(c).one("fitness.hero");
   const years = c.kpis.filter((k) => k.id === "K10" && k.actual).sort((a, b) => b.year.localeCompare(a.year));
   const k10 = years[0];
   const rate = k10 ? achievement(k10.target, k10.actual) : null;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getContent } from "@/lib/cms";
-import { lineUrl, mediaByUsage } from "@/lib/view";
+import { lineUrl } from "@/lib/view";
+import { photoPlan } from "@/lib/photo-plan";
 import { Photo } from "@/components/Photo";
 import { PrepChecklist } from "@/components/PrepChecklist";
 import Link from "next/link";
@@ -20,7 +21,7 @@ const NOTICE_TYPES = [
 export default async function PreparePage() {
   const c = await getContent();
   const blocks = c.activityBlocks.filter((b) => b.activityId === "*");
-  const photo = mediaByUsage(c, "行前準備")[0];
+  const photo = photoPlan(c).one("prepare.photo");
   return (
     <>
       <PageHero eyebrow="BEFORE YOU GO" title="行前準備" lead="每場活動共用的出發前指南。各場次的集合時間與特別事項，請以活動頁與主辦單位通知為準。" />

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContent } from "@/lib/cms";
 import { formatDate, lineUrl, mediaMap, registrationOpen } from "@/lib/view";
+import { photoPlan } from "@/lib/photo-plan";
 import { StatusBadge, TypeChips } from "@/components/cards";
 import { Gallery } from "@/components/Gallery";
 import { Icon } from "@/components/Icon";
@@ -43,17 +44,18 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   const line = lineUrl(c);
   const past = a.status === "已完成";
   const mm = mediaMap(c);
-  const cover = a.coverId ? mm.get(a.coverId) : undefined;
-  const photos = c.media.filter((m) => m.activityId === a.id && m.kind === "照片");
+  const plan = photoPlan(c);
+  const cover = plan.one(`act.hero:${a.id}`);
+  const photos = plan.many(`act.gallery:${a.id}`);
+  const photoTotal = c.media.filter((m) => m.activityId === a.id && m.kind === "照片").length;
   // 站內影片（/media/…mp4）；YouTube 影片放在故事頁
   const videos = c.media.filter((m) => m.activityId === a.id && m.kind === "影片" && /\.mp4$/i.test(m.src) && m.src.startsWith("/"));
   const story = c.stories.find((s) => s.activityId === a.id);
-  const storyCover = story?.coverId ? mm.get(story.coverId) : undefined;
-  const blocks = c.activityBlocks.filter((b) => b.activityId === a.id);
+    const blocks = c.activityBlocks.filter((b) => b.activityId === a.id);
   const narrative = blocks.filter((b) => b.kind !== "參與與回饋");
   const record = blocks.filter((b) => b.kind === "參與與回饋");
   // 圖文交錯：每段文字搭一張不重複的照片
-  const sidePhotos = photos.filter((m) => m.id !== cover?.id);
+  const sidePhotos = plan.many(`act.side:${a.id}`);
   const open = registrationOpen(a);
   const idx = c.activities.findIndex((x) => x.id === a.id);
   const prev = c.activities[idx - 1];
@@ -94,7 +96,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
                 <div><dt className="text-sm text-shallow">保險名冊</dt><dd className="text-3xl font-black">{a.headcount}<span className="ml-1 text-base font-bold text-sand">人次</span></dd></div>
               ) : null}
               {a.slot ? <div><dt className="text-sm text-shallow">時段</dt><dd className="text-3xl font-black">{a.slot}</dd></div> : null}
-              {photos.length ? <div><dt className="text-sm text-shallow">活動照片</dt><dd className="text-3xl font-black">{photos.length}<span className="ml-1 text-base font-bold text-sand">張</span></dd></div> : null}
+              {photoTotal ? <div><dt className="text-sm text-shallow">活動照片</dt><dd className="text-3xl font-black">{photoTotal}<span className="ml-1 text-base font-bold text-sand">張</span></dd></div> : null}
             </dl>
           ) : null}
         </div>
@@ -173,8 +175,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
           ) : null}
 
           {story ? (
-            <Link href={`/stories/${story.id}`} className="group grid overflow-hidden rounded-3xl bg-deep text-white sm:grid-cols-[1fr_1.2fr]">
-              <div className="relative min-h-[180px]">{storyCover ? <Photo m={storyCover} className="absolute inset-0 transition-transform duration-700 group-hover:scale-105" sizes="(max-width: 640px) 100vw, 40vw" /> : null}</div>
+            <Link href={`/stories/${story.id}`} className="group block overflow-hidden rounded-3xl bg-deep text-white">
               <div className="p-6 sm:p-8">
                 <p className="eyebrow !text-sand">OCEAN STORY</p>
                 <p className="mt-2 text-2xl font-black leading-snug">{story.title}</p>

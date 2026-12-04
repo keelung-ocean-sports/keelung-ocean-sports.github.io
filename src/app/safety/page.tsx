@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getContent } from "@/lib/cms";
-import { link, mediaByUsage, pickMedia } from "@/lib/view";
+import { link } from "@/lib/view";
+import { photoPlan } from "@/lib/photo-plan";
 import { Icon } from "@/components/Icon";
 import { Photo } from "@/components/Photo";
 import { SafetyQuiz } from "@/components/SafetyQuiz";
@@ -47,12 +48,12 @@ export default async function SafetyPage() {
     const m = u.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);
     return m ? `https://www.youtube-nocookie.com/embed/${m[1]}` : null;
   };
-  const hero = pickMedia(c, ["M115-0802-am-safety-briefing"])[0];
-  const photos = mediaByUsage(c, "安全教育").filter((m) => m.id !== hero?.id).slice(0, 4);
+  const hero = photoPlan(c).one("safety.hero");
+  const photos = photoPlan(c).many("safety.photos");
 
   return (
     <>
-      <PageHero eyebrow="OCEAN SAFETY ACADEMY" title="海洋安全學院" lead="海洋運動的第一堂課，是學會判斷什麼時候可以下水、什麼時候該停下來。" image={hero ?? photos[0]} />
+      <PageHero eyebrow="OCEAN SAFETY ACADEMY" title="海洋安全學院" lead="海洋運動的第一堂課，是學會判斷什麼時候可以下水、什麼時候該停下來。" image={hero} />
 
       <section className="container-page py-14">
         <SectionTitle eyebrow="BASICS" title="六個必懂的安全重點" />

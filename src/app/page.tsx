@@ -10,16 +10,10 @@ import { ResultVideo } from "@/components/ResultVideo";
 import { Photo } from "@/components/Photo";
 import { Quotes } from "@/components/Quotes";
 import { Callout, LineCta, SectionTitle } from "@/components/ui";
+import { HOME_THEMES as THEMES, photoPlan } from "@/lib/photo-plan";
 
 export const revalidate = 300;
 
-const THEMES = [
-  // fallback：試算表沒有該主題的「主題封面」時使用的照片ID
-  { key: "SUP", fallback: "M115-0802-sup-group", title: "SUP 立式划槳", text: "從岸上站姿、跪姿到板上划槳，教練陪你一步一步找到平衡。", href: "/activities?type=SUP入門體驗" },
-  { key: "浮潛", fallback: "M115-0801-snorkel-observation", title: "浮潛親海", text: "穿好救生衣、戴上面鏡與呼吸管，看見外木山水面下的生命。", href: "/activities?type=浮潛親海體驗" },
-  { key: "親子", fallback: "M115-0816-training-banner", title: "親子海洋運動", text: "大人小孩一起認識海、一起練習安全，把親海變成家庭日常。", href: "/activities?type=親子海洋運動" },
-  { key: "共融", fallback: "M115-1004-fulong-sup-group", title: "共融及適應性活動", text: "與社福團體合作，調整節奏與陪同人力，讓更多人有機會下水。", href: "/activities?type=共融及適應性海洋活動" },
-];
 
 const PATHWAY = ["海洋運動入門", "安全教育", "常態運動", "海洋觀察", "志工培力", "助教", "進階訓練"];
 
@@ -34,22 +28,22 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const c = await getContent();
-  const mm = mediaMap(c);
+  const plan = photoPlan(c);
   const line = lineUrl(c);
-  const hero = mediaByUsage(c, "首頁主視覺")[0];
+  const hero = plan.one("home.hero");
   const y115 = yearRow(c, "115");
   const upcoming = c.activities.filter((a) => isUpcoming(a));
-  const recent = [...c.activities].filter((a) => a.status === "已完成" && a.coverId).reverse().slice(0, 6);
+  const recent = [...c.activities].filter((a) => a.status === "已完成" && plan.one(`home.recent:${a.id}`)).reverse().slice(0, 6);
   const notices = activeNotices(c);
   const stories = [...c.stories].reverse();
   const quotes = c.feedback.filter((f) => f.kind === "參與者心得").slice(0, 3);
   const kpi = (id: string) => c.kpis.find((k) => k.year === "115" && k.id === id && k.confirm === "已列報" && k.actual);
   const k01 = kpi("K01");
   const video115 = link(c, "result_video_115");
-  const resultsBg = mediaByUsage(c, "成果館主視覺")[0] ?? mediaByUsage(c, "年度精選")[0];
-  const ideaPhoto = mm.get("M115-0802-am-safety-briefing") ?? mediaByUsage(c, "安全教育")[0];
-  const safetyPhoto = mm.get("M115-0801-am-tent-briefing") ?? mediaByUsage(c, "安全教育")[1];
-  const mosaic = mediaByUsage(c, "年度精選").filter((m) => m.id !== hero?.id).slice(0, 5);
+  const resultsBg = plan.one("home.resultsBg");
+  const ideaPhoto = plan.one("home.idea");
+  const safetyPhoto = plan.one("home.safety");
+  const mosaic = plan.many("home.mosaic");
 
   const stats = [
     { k: kpi("S01"), label: "實體活動名冊", note: "9 個活動日、15 個活動時段" },
@@ -164,7 +158,7 @@ export default async function HomePage() {
           <SectionTitle eyebrow="ACTIVITIES" title="找到你的海洋運動" lead="以下為俱樂部推動的活動類型，實際開課以活動日曆公告為準。" />
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {THEMES.map((t) => {
-              const cover = c.media.find((m) => m.theme === t.key && m.usage.includes("主題封面")) ?? c.media.find((m) => m.id === t.fallback);
+              const cover = plan.one(`home.theme:${t.key}`);
               return (
                 <Link key={t.key} href={t.href} className="card group overflow-hidden">
                   <div className="relative aspect-[4/3] bg-gradient-to-br from-teal to-deep">
@@ -195,13 +189,13 @@ export default async function HomePage() {
         </div>
         {upcoming.length ? (
           <div className="container-page grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {upcoming.slice(0, 3).map((a) => <ActivityCard key={a.id} a={a} c={c} />)}
+            {upcoming.slice(0, 3).map((a) => <ActivityCard key={a.id} a={a} c={c} photo={plan.one(`home.recent:${a.id}`) ?? null} />)}
           </div>
         ) : (
           <div className="container-page">
             <ul className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:thin] sm:mx-0 sm:px-0">
               {recent.map((a) => {
-                const m = a.coverId ? mm.get(a.coverId) : undefined;
+                const m = plan.one(`home.recent:${a.id}`);
                 const d = formatDate(a.date);
                 return (
                   <li key={a.id} className="w-[78%] shrink-0 snap-start sm:w-[44%] lg:w-[31%]">
@@ -312,11 +306,11 @@ export default async function HomePage() {
       {/* 9 精彩故事與照片 */}
       {stories.length ? (
         <section className="container-page py-20">
-          <SectionTitle eyebrow="STORIES" title="海洋故事" lead="每一篇都來自實際辦理的活動與協會相簿。" action={{ href: "/stories", label: "看全部故事與照片牆" }} />
+          <SectionTitle eyebrow="STORIES" title="海洋故事" lead="每一篇都來自實際辦理的活動與協會相簿。" action={{ href: "/stories", label: "看全部故事" }} />
           <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
             {(() => {
               const f = stories[0];
-              const cover = f.coverId ? mm.get(f.coverId) : undefined;
+              const cover = plan.one(`home.story:${f.id}`);
               return (
                 <Link href={`/stories/${f.id}`} className="group relative isolate block min-h-[420px] overflow-hidden rounded-3xl bg-deep">
                   {cover ? <Photo m={cover} className="absolute inset-0 -z-10 transition-transform duration-700 group-hover:scale-[1.03]" sizes="(max-width: 1024px) 100vw, 60vw" /> : null}
@@ -330,11 +324,11 @@ export default async function HomePage() {
               );
             })()}
             <div className="grid gap-6">
-              {stories.slice(1, 3).map((s) => <StoryCard key={s.id} s={s} c={c} compact />)}
+              {stories.slice(1, 3).map((s) => <StoryCard key={s.id} s={s} c={c} compact photo={plan.one(`home.story:${s.id}`) ?? null} />)}
             </div>
           </div>
           {mosaic.length >= 4 ? (
-            <Link href="/stories#photo-wall" className="group mt-6 grid grid-cols-3 gap-2 overflow-hidden rounded-3xl sm:grid-cols-5" aria-label="前往照片牆">
+            <Link href="/results/115" className="group mt-6 grid grid-cols-3 gap-2 overflow-hidden rounded-3xl sm:grid-cols-5" aria-label="前往115年度成果館">
               {mosaic.map((m, i) => (
                 <span key={m.id} className={`relative block aspect-square overflow-hidden ${i > 2 ? "hidden sm:block" : ""}`}>
                   <Photo m={m} className="absolute inset-0 transition-transform duration-700 group-hover:scale-105" sizes="(max-width: 640px) 33vw, 20vw" />

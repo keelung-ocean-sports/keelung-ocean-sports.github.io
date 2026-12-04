@@ -3,7 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContent } from "@/lib/cms";
-import { achievement, formatDate, link, mediaByUsage, parsePartners, pickMedia, splitList, yearRow, programVisual } from "@/lib/view";
+import { achievement, formatDate, link, parsePartners, splitList, yearRow, programVisual } from "@/lib/view";
+import { RESULT_HIGHLIGHTS, photoPlan } from "@/lib/photo-plan";
 import { KpiDashboard, type KpiLite } from "@/components/KpiDashboard";
 import { StoryCard } from "@/components/cards";
 import { Gallery } from "@/components/Gallery";
@@ -25,7 +26,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ year: string }> }): Promise<Metadata> {
   const { year } = await params;
   const c = await getContent();
-  const hero = mediaByUsage(c, "成果館主視覺").find((m) => m.year === year) ?? mediaByUsage(c, "年度精選").find((m) => m.year === year);
+  const hero = photoPlan(c).one(`results.hero:${year}`);
   const title = `${year}年度成果館`;
   const description = `${year}年度活動歷程、照片故事、安全教育、共融與 KPI 成果。`;
   return { title, description, alternates: { canonical: `/results/${year}/` }, openGraph: { title, description, images: hero ? [{ url: hero.src, alt: hero.alt }] : undefined } };
@@ -67,15 +68,14 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
   const stats = kpis.filter((k) => k.category === "統計指標" && k.confirm === "已列報");
   const fb = c.feedback.filter((f) => f.year === year);
   const stories = c.stories.filter((s) => s.year === year);
-  const featured = mediaByUsage(c, "年度精選").filter((m) => m.year === year);
-  const yearPhotos = c.media.filter((m) => m.year === year && m.kind === "照片" && m.activityId);
+  const plan = photoPlan(c);
+  const mosaic = plan.many(`results.mosaic:${year}`);
   const video = link(c, `result_video_${year}`);
   const kpi = (id: string) => kpis.find((k) => k.id === id);
   const partners = parsePartners(y.partners);
   const operatorLogo = c.settings.operator_logo || "/brand/chaojing-association-logo.png";
 
   // 年度歷程：里程碑＋活動，依日期排序
-  const mm = new Map(c.media.map((m) => [m.id, m]));
   const kindOf = (types: string): TimelineEntry["kind"] =>
     types.includes("專業培訓") ? "培訓" : types.includes("共融") ? "共融" : types.includes("趣味競賽") ? "競賽" : "水域活動";
   const timeline: TimelineEntry[] = [
@@ -83,7 +83,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
       key: `m${i}`, date: m.date, label: m.dateLabel || formatDate(m.date).roc, kind: "里程碑" as const, title: m.title, body: m.description, source: m.source,
     })),
     ...acts.map((a) => {
-      const cover = (a.coverId && mm.get(a.coverId)) || c.media.find((m) => m.activityId === a.id && m.kind === "照片");
+      const cover = plan.one(`results.tl:${a.id}`);
       const story = stories.find((s) => s.activityId === a.id);
       return {
         key: a.id,
@@ -103,16 +103,16 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
     k,
     n: acts.filter((a) => kindOf(a.types) === k).reduce((n, a) => n + (k !== "競賽" && k !== "培訓" && a.slot.includes("上午") && a.slot.includes("下午") ? 2 : 1), 0),
   })).filter((x) => x.n);
-  const heroPhoto = mediaByUsage(c, "成果館主視覺").find((m) => m.year === year) ?? featured[0];
+  const heroPhoto = plan.one(`results.hero:${year}`);
   // Keep the original six summary cards; unknown unique attendance is not estimated.
   const keyNums = ["K01", "S01", "S02", "S06", "K10", "S04"].map((id) =>
     kpi(id) ?? (id === "S06" && kpi("S01") ? { ...kpi("S01")!, id, name: "不重複參與者", actual: "—", actualUnit: "人", target: "", actualNote: "跨日期去重人數尚未確認" } : undefined)
   ).filter((k): k is NonNullable<typeof k> => !!k && !!k.actual);
   // Preserve the original editorial photo selection when attendance data changes.
-  const originalHighlights = ["A115-0719", "A115-0802", "A115-1004"];
-  const highlightActs = year === "115"
-    ? originalHighlights.flatMap((id) => acts.filter((a) => a.id === id && a.coverId))
-    : acts.filter((a) => a.coverId).sort((a, b) => Number(b.headcount || 0) - Number(a.headcount || 0)).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date));
+  const originalHighlights = RESULT_HIGHLIGHTS[year];
+  const highlightActs = originalHighlights
+    ? originalHighlights.flatMap((id) => acts.filter((a) => a.id === id && plan.one(`results.hl:${a.id}`)))
+    : acts.filter((a) => plan.one(`results.hl:${a.id}`)).sort((a, b) => Number(b.headcount || 0) - Number(a.headcount || 0)).slice(0, 3).sort((a, b) => a.date.localeCompare(b.date));
 
   const rosterDays = acts.filter((a) => a.headcount);
   const rosterMax = Math.max(...rosterDays.map((a) => Number(a.headcount)), 1);
@@ -123,7 +123,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
     actualNote: k.actualNote, period: k.period, method: k.method, execution: k.execution, evidence: k.evidence,
     confirm: k.confirm, rate: achievement(k.target, k.actual), feedback: k.feedback, note: k.note,
     activities: splitList(k.activityIds).map((id) => actById.get(id)).filter(Boolean).map((a) => ({ id: a!.id, label: `${formatDate(a!.date).md} ${a!.name.replace(/（.*?）/g, "")}` })),
-    photos: pickMedia(c, splitList(k.photoIds)).map((m) => ({ id: m.id, src: m.src, alt: m.alt, pending: m.consent !== "已授權" })),
+    photos: plan.many(`kpi:${year}:${k.id}`).map((m) => ({ id: m.id, src: m.src, alt: m.alt, pending: m.consent !== "已授權" })),
   });
 
   const sat = fb.filter((f) => f.kind === "滿意度題項");
@@ -208,7 +208,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
             <h2 className="mt-1 text-2xl font-black">從這幾場開始看</h2>
             <ul className="mt-5 grid gap-4 sm:grid-cols-3">
               {highlightActs.map((a) => {
-                const m = a.coverId ? mm.get(a.coverId) : undefined;
+                const m = plan.one(`results.hl:${a.id}`);
                 return (
                   <li key={a.id}>
                     <Link href={`/activities/${a.id}`} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl bg-deep text-white sm:aspect-[3/4]">
@@ -274,12 +274,12 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
           <SectionTitle eyebrow="02 MOMENTS" title="年度精彩照片、故事及影音" />
           {stories.length ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {stories.slice(0, 6).map((s) => <StoryCard key={s.id} s={s} c={c} />)}
+              {stories.slice(0, 6).map((s) => <StoryCard key={s.id} s={s} c={c} photo={null} />)}
             </div>
           ) : null}
           <div className="mt-10">
-            {yearPhotos.length ? (
-              <Gallery layout="mosaic" items={(featured.length >= 8 ? featured : yearPhotos).map((m) => ({ id: m.id, src: m.src, alt: m.alt, caption: m.caption, pending: m.consent !== "已授權", meta: m.date ? formatDate(m.date).md : undefined, date: m.date, href: m.activityId ? `/activities/${m.activityId}` : undefined }))} />
+            {mosaic.length ? (
+              <Gallery layout="mosaic" items={mosaic.map((m) => ({ id: m.id, src: m.src, alt: m.alt, caption: m.caption, pending: m.consent !== "已授權", meta: m.date ? formatDate(m.date).md : undefined, date: m.date, href: m.activityId ? `/activities/${m.activityId}` : undefined }))} />
             ) : (
               <Empty>照片完成肖像授權確認後公開。</Empty>
             )}
@@ -352,7 +352,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
                 <p className="mt-2 text-[15px]">{kpi("K09")!.actualNote}</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                {inclusionStories.map((s) => <StoryCard key={s.id} s={s} c={c} />)}
+                {inclusionStories.map((s) => <StoryCard key={s.id} s={s} c={c} photo={null} />)}
               </div>
             </div>
           ) : null}

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Activity, Content, Story } from "@/lib/cms-types";
-import { STATUS_STYLE, TYPE_SHORT, formatDate, mediaMap, registrationOpen, splitList } from "@/lib/view";
+import type { Media } from "@/lib/schema";
+import { photoPlan } from "@/lib/photo-plan";
+import { STATUS_STYLE, TYPE_SHORT, formatDate, registrationOpen, splitList } from "@/lib/view";
 import { Icon } from "./Icon";
 import { Photo } from "./Photo";
 
@@ -19,9 +21,9 @@ export function TypeChips({ types }: { types: string }) {
   );
 }
 
-export function ActivityCard({ a, c }: { a: Activity; c: Content }) {
+export function ActivityCard({ a, c, photo }: { a: Activity; c: Content; photo?: Media | null }) {
   const d = formatDate(a.date);
-  const cover = a.coverId ? mediaMap(c).get(a.coverId) : undefined;
+  const cover = photo === undefined ? photoPlan(c).one(`act.card:${a.id}`) : photo ?? undefined;
   const past = a.status === "已完成";
   return (
     <article className="card group flex flex-col overflow-hidden">
@@ -61,8 +63,8 @@ export function ActivityCard({ a, c }: { a: Activity; c: Content }) {
   );
 }
 
-export function StoryCard({ s, c, compact = false }: { s: Story; c: Content; compact?: boolean }) {
-  const cover = s.coverId ? mediaMap(c).get(s.coverId) : undefined;
+export function StoryCard({ s, c, compact = false, photo }: { s: Story; c: Content; compact?: boolean; photo?: Media | null }) {
+  const cover = photo === undefined ? photoPlan(c).one(`story.card:${s.id}`) : photo ?? undefined;
   const d = formatDate(s.date);
   return (
     <article className="card group overflow-hidden">

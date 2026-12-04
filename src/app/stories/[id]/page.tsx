@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContent } from "@/lib/cms";
-import { formatDate, mediaMap, pickMedia, splitList } from "@/lib/view";
+import { formatDate, mediaMap, splitList } from "@/lib/view";
+import { photoPlan } from "@/lib/photo-plan";
 import { Gallery } from "@/components/Gallery";
 import { Icon } from "@/components/Icon";
 import { Photo } from "@/components/Photo";
@@ -34,12 +35,14 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
   const s = c.stories.find((x) => x.id === id);
   if (!s) notFound();
   const a = c.activities.find((x) => x.id === s.activityId);
-  const cover = s.coverId ? mediaMap(c).get(s.coverId) : undefined;
-  const photos = pickMedia(c, splitList(s.photoIds));
+  const plan = photoPlan(c);
+  const cover = plan.one(`story.cover:${s.id}`);
+  const photos = plan.many(`story.photos:${s.id}`);
   const d = formatDate(s.date);
   const paras = s.body.split(/\n\s*\n/);
   // 文字之間穿插照片：第 1、3 段後各放一張（不與封面重複）
-  const inline = photos.filter((m) => m.id !== cover?.id).slice(0, 2);
+  const inline = photos.slice(0, 2);
+  const rest = photos.slice(2);
   const idx = c.stories.findIndex((x) => x.id === s.id);
   const prev = c.stories[idx - 1];
   const next = c.stories[idx + 1];
@@ -71,10 +74,10 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
               </div>
             ))}
           </div>
-          {photos.length ? (
+          {rest.length >= 2 ? (
             <div className="mt-10">
-              <h2 className="mb-4 text-2xl font-black">活動照片</h2>
-              <Gallery layout="mosaic" items={photos.map((m) => ({ id: m.id, src: m.src, alt: m.alt, caption: m.caption, pending: m.consent !== "已授權", date: m.date }))} />
+              <h2 className="mb-4 text-2xl font-black">更多現場照片</h2>
+              <Gallery layout="mosaic" items={rest.map((m) => ({ id: m.id, src: m.src, alt: m.alt, caption: m.caption, pending: m.consent !== "已授權", date: m.date }))} />
             </div>
           ) : null}
           <nav aria-label="其他故事" className="mt-12 grid gap-3 border-t border-deep/10 pt-8 sm:grid-cols-2">
