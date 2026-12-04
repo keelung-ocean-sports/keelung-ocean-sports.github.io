@@ -12,6 +12,7 @@ import { CountUp } from "@/components/CountUp";
 import { Photo } from "@/components/Photo";
 import { TimelineExplorer, type TimelineEntry } from "@/components/TimelineExplorer";
 import { Icon } from "@/components/Icon";
+import { ResultVideo } from "@/components/ResultVideo";
 import { Callout, Empty, SectionTitle } from "@/components/ui";
 
 export const revalidate = 300;
@@ -285,7 +286,10 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
           </div>
           <div className="mt-8">
             {video ? (
-              <a href={video.url} target="_blank" rel="noopener noreferrer" className="btn-teal"><Icon name="play" className="h-4 w-4" />觀看{year}年度成果影片</a>
+              <div className="mx-auto max-w-4xl">
+                <h3 className="mb-4 text-xl font-black text-deep sm:text-2xl">{video.name || `${year}年度成果影片`}</h3>
+                <ResultVideo url={video.url} title={video.name || `${year}年度成果影片`} credit={video.note.startsWith("音樂") ? video.note : undefined} />
+              </div>
             ) : (
               <p className="text-[15px] text-ink-soft">{kpi("K11")?.confirm === "已列報" ? "年度成果影片已完成，公開播放連結待協會提供。" : "成果影片待補。"}</p>
             )}

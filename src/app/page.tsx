@@ -2,10 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getContent } from "@/lib/cms";
-import { achievement, activeNotices, formatDate, isUpcoming, lineUrl, mediaByUsage, mediaMap, yearRow, programVisual } from "@/lib/view";
+import { achievement, activeNotices, formatDate, isUpcoming, link, lineUrl, mediaByUsage, mediaMap, yearRow, programVisual } from "@/lib/view";
 import { ActivityCard, StoryCard } from "@/components/cards";
 import { CountUp } from "@/components/CountUp";
 import { Icon } from "@/components/Icon";
+import { ResultVideo } from "@/components/ResultVideo";
 import { Photo } from "@/components/Photo";
 import { Quotes } from "@/components/Quotes";
 import { Callout, LineCta, SectionTitle } from "@/components/ui";
@@ -44,6 +45,7 @@ export default async function HomePage() {
   const quotes = c.feedback.filter((f) => f.kind === "參與者心得").slice(0, 3);
   const kpi = (id: string) => c.kpis.find((k) => k.year === "115" && k.id === id && k.confirm === "已列報" && k.actual);
   const k01 = kpi("K01");
+  const video115 = link(c, "result_video_115");
   const resultsBg = mediaByUsage(c, "成果館主視覺")[0] ?? mediaByUsage(c, "年度精選")[0];
   const ideaPhoto = mm.get("M115-0802-am-safety-briefing") ?? mediaByUsage(c, "安全教育")[0];
   const safetyPhoto = mm.get("M115-0801-am-tent-briefing") ?? mediaByUsage(c, "安全教育")[1];
@@ -291,6 +293,18 @@ export default async function HomePage() {
               </dl>
             </div>
             <Link href={`/results/${y115.year}`} className="btn-primary mt-10">進入{y115.year}年度成果館<Icon name="arrow" className="h-4 w-4" /></Link>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 8-1 115年度成果影片 */}
+      {video115 && y115 ? (
+        <section className="bg-sand-50 py-20" aria-labelledby="result-video">
+          <div className="container-page">
+            <SectionTitle id="result-video" eyebrow="VIDEO" title={`三分鐘看${y115.year}年度的海`} />
+            <div className="mx-auto max-w-4xl">
+              <ResultVideo url={video115.url} title={video115.name || `${y115.year}年度成果影片`} credit={video115.note.startsWith("音樂") ? video115.note : undefined} />
+            </div>
           </div>
         </section>
       ) : null}
