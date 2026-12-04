@@ -25,6 +25,9 @@ export type PhotoPlan = {
   table: () => { slot: string; id: string; src: string }[];
 };
 
+/** 每場活動頁相簿張數；本場照片不夠時，從其他場次未用照片補（不限場次）；其餘照片放到故事頁照片牆 */
+const GALLERY_MIN = 3;
+
 const plans = new WeakMap<Content, PhotoPlan>();
 
 export function photoPlan(c: Content): PhotoPlan {
@@ -38,13 +41,13 @@ export function photoPlan(c: Content): PhotoPlan {
   const has = (m: Media, usage: string) => splitList(m.usage).includes(usage);
   const free = (list: Media[]) => list.filter((m) => !used.has(m.id));
   const actDate = new Map(c.activities.map((a) => [a.id, a.date]));
-  /** 該場活動照片；當天拍的排前面，「示意照」（他場拍攝）排最後，避免佔用主視覺 */
+  /** 該場活動照片；當天拍的排前面，他場拍攝的借用照片排最後，避免佔用主視覺 */
   const actPhotos = (id: string) => {
     const list = photos.filter((m) => m.activityId === id);
     return [...list.filter((m) => !m.date || m.date === actDate.get(id)), ...list.filter((m) => m.date && m.date !== actDate.get(id))];
   };
 
-  /** 示意照：拍攝日期與所屬活動不同（他場拍攝），只用在所屬活動自己的版位 */
+  /** 借用照片：拍攝日期與所屬活動不同（他場拍攝），只用在所屬活動自己的版位 */
   const isProxy = (m: Media) => !!m.date && !!m.activityId && m.date !== actDate.get(m.activityId);
 
   const take = (slot: string, pool: Media[], n = 1, prefer: string[] = []) => {
@@ -66,7 +69,7 @@ export function photoPlan(c: Content): PhotoPlan {
     for (const m of free(photos)) counts.set(m.activityId, (counts.get(m.activityId) ?? 0) + 1);
     // 依剩餘照片多寡排序後，各場輪流取一張，避免同一區塊全是同一場
     const groups = new Map<string, Media[]>();
-    // 示意照（他場拍攝、借給無照片場次用）只留在該場活動頁，不進主題與成果版位
+    // 借用照片（他場拍攝、借給無照片場次用）只留在該場活動頁，不進主題與成果版位
     const pool = free(list).filter((m) => m.activityId && !isProxy(m));
     for (const m of pool) groups.set(m.activityId, [...(groups.get(m.activityId) ?? []), m]);
     const ordered = [...groups.entries()].sort((x, y) => (counts.get(y[0]) ?? 0) - (counts.get(x[0]) ?? 0)).map(([, ms]) => ms);
@@ -104,6 +107,12 @@ export function photoPlan(c: Content): PhotoPlan {
   for (const s of stories) take(`story.cover:${s.id}`, actPhotos(s.activityId), 1, [s.coverId, ...splitList(s.photoIds)]);
   for (const a of withPhotos) take(`act.card:${a.id}`, actPhotos(a.id));
   for (const s of stories) take(`story.card:${s.id}`, actPhotos(s.activityId), 1, splitList(s.photoIds));
+  for (const s of stories) take(`act.story:${s.activityId}`, actPhotos(s.activityId).filter((m) => !isProxy(m)), 1, splitList(s.photoIds));
+  for (const y of c.years) {
+    const ys = stories.filter((s) => s.year === y.year);
+    for (const s of ys.slice(0, 6)) take(`results.story:${s.id}`, actPhotos(s.activityId).filter((m) => !isProxy(m)), 1, splitList(s.photoIds));
+    for (const s of ys.filter((s) => s.themes.includes("共融"))) take(`results.incl:${s.id}`, actPhotos(s.activityId).filter((m) => !isProxy(m)), 1, splitList(s.photoIds));
+  }
   for (const a of withPhotos) take(`results.tl:${a.id}`, actPhotos(a.id).filter((m) => !isProxy(m)));
   for (const a of withPhotos.filter((a) => actPhotos(a.id).some((m) => !isProxy(m))).reverse().slice(0, 6)) take(`home.recent:${a.id}`, actPhotos(a.id).filter((m) => !isProxy(m)));
   for (const s of [...stories].reverse().slice(0, 3)) take(`home.story:${s.id}`, actPhotos(s.activityId));
@@ -132,8 +141,17 @@ export function photoPlan(c: Content): PhotoPlan {
   take("home.mosaic", tagged("年度精選"), 5);
   for (const y of c.years) take(`results.mosaic:${y.year}`, [...photos.filter((m) => m.year === y.year && has(m, "年度精選")), ...roomiest().filter((m) => m.year === y.year)], 8);
 
-  // 5. 剩下的照片放在各場活動頁的相簿
-  for (const a of withPhotos) take(`act.gallery:${a.id}`, actPhotos(a.id), 999);
+  // 5. 剩下的照片放在各場活動頁的相簿：先各場自己的照片
+  for (const a of withPhotos) take(`act.gallery:${a.id}`, actPhotos(a.id), GALLERY_MIN);
+  // 相簿不足的場次，從其他場次未用的照片補（不限場次，以版面完整為主）
+  for (const a of withPhotos) {
+    if (a.id === "A115-0822") continue; // 8/22 只用使用者提供的照片
+    const need = GALLERY_MIN - (slots.get(`act.gallery:${a.id}`)?.length ?? 0);
+    if (need > 0) take(`act.gallery:${a.id}`, [...roomiestOf(photos.filter((m) => m.activityId !== a.id)), ...free(photos)], need);
+  }
+
+  // 6. 故事頁照片牆：其餘所有照片
+  take("stories.wall", photos.filter((m) => m.activityId), 999);
 
   const plan: PhotoPlan = {
     one: (slot) => slots.get(slot)?.[0],

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { getContent } from "@/lib/cms";
 import Link from "next/link";
 import { formatDate, splitList } from "@/lib/view";
+import { photoPlan } from "@/lib/photo-plan";
 import { Icon } from "@/components/Icon";
 import { Photo } from "@/components/Photo";
-import { photoPlan } from "@/lib/photo-plan";
+import { PhotoWall, type WallItem } from "@/components/PhotoWall";
 import { StoryWall, type StoryLite } from "@/components/StoryWall";
 import { Empty, PageHero, SectionTitle } from "@/components/ui";
 
@@ -23,6 +24,11 @@ export default async function StoriesPage() {
     const m = plan.one(`story.card:${s.id}`);
     return { id: s.id, year: s.year, title: s.title, summary: s.summary, date: s.date, themes: splitList(s.themes), cover: m ? { src: m.src, alt: m.alt, pending: m.consent !== "已授權" } : undefined };
   });
+  const actName = new Map(c.activities.map((a) => [a.id, a.name]));
+  const photos: WallItem[] = plan.many("stories.wall")
+    .filter((m) => actName.has(m.activityId))
+    .sort((a, b) => (a.date || "").localeCompare(b.date || "") || Number(a.order || 999) - Number(b.order || 999))
+    .map((m) => ({ id: m.id, src: m.src, alt: m.alt, caption: m.caption, pending: m.consent !== "已授權", date: m.date, theme: m.theme, href: `/activities/${m.activityId}/`, hrefLabel: `看這場活動：${actName.get(m.activityId)}` }));
   const videos = c.media.filter((m) => m.kind === "影片" && /^https:\/\//.test(m.src));
   const heroImg = plan.one("stories.hero");
   const featured = all[0];
@@ -48,6 +54,10 @@ export default async function StoriesPage() {
 
         {items.length ? <StoryWall items={items.slice(1)} /> : <Empty>故事整理中，敬請期待。</Empty>}
 
+        <section className="mt-20 scroll-mt-24" id="photo-wall" aria-labelledby="photo-wall-title">
+          <SectionTitle id="photo-wall-title" eyebrow="PHOTO WALL" title="照片牆" lead="依活動日期或主題篩選。點照片放大，可左右滑動，並回到原活動頁。" />
+          {photos.length ? <PhotoWall items={photos} /> : <Empty>活動照片整理中。</Empty>}
+        </section>
 
         {videos.length ? (
           <section className="mt-20" aria-labelledby="videos">

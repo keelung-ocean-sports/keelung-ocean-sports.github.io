@@ -74,9 +74,9 @@ export default async function StoryPage({ params }: { params: Promise<{ id: stri
               </div>
             ))}
           </div>
-          {rest.length >= 2 ? (
+          {rest.length ? (
             <div className="mt-10">
-              <h2 className="mb-4 text-2xl font-black">更多現場照片</h2>
+              <h2 className="mb-4 text-2xl font-black">活動照片</h2>
               <Gallery layout="mosaic" items={rest.map((m) => ({ id: m.id, src: m.src, alt: m.alt, caption: m.caption, pending: m.consent !== "已授權", date: m.date }))} />
             </div>
           ) : null}

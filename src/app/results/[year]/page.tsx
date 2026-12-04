@@ -274,7 +274,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
           <SectionTitle eyebrow="02 MOMENTS" title="年度精彩照片、故事及影音" />
           {stories.length ? (
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {stories.slice(0, 6).map((s) => <StoryCard key={s.id} s={s} c={c} photo={null} />)}
+              {stories.slice(0, 6).map((s) => <StoryCard key={s.id} s={s} c={c} photo={plan.one(`results.story:${s.id}`) ?? null} />)}
             </div>
           ) : null}
           <div className="mt-10">
@@ -352,7 +352,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
                 <p className="mt-2 text-[15px]">{kpi("K09")!.actualNote}</p>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                {inclusionStories.map((s) => <StoryCard key={s.id} s={s} c={c} photo={null} />)}
+                {inclusionStories.map((s) => <StoryCard key={s.id} s={s} c={c} photo={plan.one(`results.incl:${s.id}`) ?? null} />)}
               </div>
             </div>
           ) : null}

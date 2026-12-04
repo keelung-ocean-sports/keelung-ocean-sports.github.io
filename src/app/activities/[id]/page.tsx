@@ -58,6 +58,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   const record = blocks.filter((b) => b.kind === "參與與回饋");
   // 圖文交錯：每段文字搭一張不重複的照片
   const sidePhotos = plan.many(`act.side:${a.id}`);
+  const storyCover = plan.one(`act.story:${a.id}`);
   const open = registrationOpen(a);
   const idx = c.activities.findIndex((x) => x.id === a.id);
   const prev = c.activities[idx - 1];
@@ -123,11 +124,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
                 const m = sidePhotos[i];
                 return (
                   <div key={b.title} className={`grid items-center gap-6 ${m ? "md:grid-cols-2" : ""}`}>
-                    {m ? (
-                      <figure className={i % 2 ? "md:order-2" : ""}>
-                        <Photo m={m} className="aspect-[4/3] rounded-3xl" sizes="(max-width: 768px) 100vw, 40vw" />
-                      </figure>
-                    ) : null}
+                    {m ? <Photo m={m} className={`aspect-[4/3] rounded-3xl ${i % 2 ? "md:order-2" : ""}`} sizes="(max-width: 768px) 100vw, 40vw" /> : null}
                     <div>
                       <p className="eyebrow">{b.kind}</p>
                       <h2 className="mt-1 text-2xl font-black">{b.title}</h2>
@@ -181,7 +178,8 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
           ) : null}
 
           {story ? (
-            <Link href={`/stories/${story.id}`} className="group block overflow-hidden rounded-3xl bg-deep text-white">
+            <Link href={`/stories/${story.id}`} className="group grid overflow-hidden rounded-3xl bg-deep text-white sm:grid-cols-[1fr_1.2fr]">
+              <div className="relative min-h-[180px]">{storyCover ? <Photo m={storyCover} className="absolute inset-0 transition-transform duration-700 group-hover:scale-105" sizes="(max-width: 640px) 100vw, 40vw" /> : null}</div>
               <div className="p-6 sm:p-8">
                 <p className="eyebrow !text-sand">OCEAN STORY</p>
                 <p className="mt-2 text-2xl font-black leading-snug">{story.title}</p>

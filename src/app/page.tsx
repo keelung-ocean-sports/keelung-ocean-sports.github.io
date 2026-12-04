@@ -306,7 +306,7 @@ export default async function HomePage() {
       {/* 9 精彩故事與照片 */}
       {stories.length ? (
         <section className="container-page py-20">
-          <SectionTitle eyebrow="STORIES" title="海洋故事" lead="每一篇都來自實際辦理的活動與協會相簿。" action={{ href: "/stories", label: "看全部故事" }} />
+          <SectionTitle eyebrow="STORIES" title="海洋故事" lead="每一篇都來自實際辦理的活動與協會相簿。" action={{ href: "/stories", label: "看全部故事與照片牆" }} />
           <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
             {(() => {
               const f = stories[0];
@@ -328,7 +328,7 @@ export default async function HomePage() {
             </div>
           </div>
           {mosaic.length >= 4 ? (
-            <Link href="/results/115" className="group mt-6 grid grid-cols-3 gap-2 overflow-hidden rounded-3xl sm:grid-cols-5" aria-label="前往115年度成果館">
+            <Link href="/stories#photo-wall" className="group mt-6 grid grid-cols-3 gap-2 overflow-hidden rounded-3xl sm:grid-cols-5" aria-label="前往照片牆">
               {mosaic.map((m, i) => (
                 <span key={m.id} className={`relative block aspect-square overflow-hidden ${i > 2 ? "hidden sm:block" : ""}`}>
                   <Photo m={m} className="absolute inset-0 transition-transform duration-700 group-hover:scale-105" sizes="(max-width: 640px) 33vw, 20vw" />
