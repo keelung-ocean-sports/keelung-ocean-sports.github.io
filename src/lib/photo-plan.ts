@@ -26,7 +26,7 @@ export type PhotoPlan = {
 };
 
 /** 每場活動頁相簿張數；本場照片不夠時，從其他場次未用照片補（不限場次）；其餘照片放到故事頁照片牆 */
-const GALLERY_MIN = 3;
+const GALLERY_MIN = 4;
 
 const plans = new WeakMap<Content, PhotoPlan>();
 
@@ -104,6 +104,32 @@ export function photoPlan(c: Content): PhotoPlan {
 
   // 2. 每場活動與故事的主要版位
   for (const a of withPhotos) take(`act.hero:${a.id}`, actPhotos(a.id), 1, [a.coverId]);
+  // 圖文段落配圖：依段落內容挑照片（浮潛段放浮潛照、SUP 段放 SUP 照），同為上午或下午場的優先；本場沒有合適的再從其他場次找
+  const isSnorkel = (m: Media) => splitList(m.theme).includes("浮潛") || /浮潛|面鏡/.test(`${m.caption ?? ""}${m.alt}`);
+  const isSup = (m: Media) => !isSnorkel(m) && (splitList(m.theme).includes("SUP") || /SUP|划|板/.test(`${m.caption ?? ""}${m.alt}`));
+  const blockKind = (title: string, body: string) => {
+    for (const t of [title, body]) {
+      if (/浮潛|面鏡/.test(t)) return isSnorkel;
+      if (/SUP|划|板/.test(t)) return isSup;
+    }
+    return undefined;
+  };
+  for (const a of withPhotos) {
+    const blocks = c.activityBlocks.filter((b) => b.activityId === a.id && b.kind !== "參與與回饋");
+    for (const b of blocks) {
+      const match = blockKind(b.title, b.body);
+      const half = /^上午/.test(b.title) ? "上午" : /^下午/.test(b.title) ? "下午" : "";
+      // 照片說明與段落文字重疊越多越優先（例如「落水」「示範」「階梯」）
+      const grams = new Set([...`${b.title}${b.body}`].map((_, i, cs) => cs.slice(i, i + 2).join("")));
+      const score = (m: Media) => [...`${m.caption ?? ""}${m.alt}`].reduce((n, _, i, cs) => n + (grams.has(cs.slice(i, i + 2).join("")) ? 1 : 0), 0);
+      const byScore = (list: Media[]) => [...list].sort((x, y) => score(y) - score(x));
+      const sameHalf = (list: Media[]) => (half ? [...byScore(list.filter((m) => (m.caption ?? "").startsWith(half))), ...byScore(list)] : byScore(list));
+      const own = actPhotos(a.id);
+      const others = a.id === "A115-0822" ? [] : roomiestOf(photos.filter((m) => m.activityId !== a.id));
+      const pool = match ? [...sameHalf(own.filter(match)), ...byScore(others.filter(match)), ...sameHalf(own)] : sameHalf(own);
+      take(`act.side:${a.id}`, pool, 1);
+    }
+  }
   for (const s of stories) take(`story.cover:${s.id}`, actPhotos(s.activityId), 1, [s.coverId, ...splitList(s.photoIds)]);
   for (const a of withPhotos) take(`act.card:${a.id}`, actPhotos(a.id));
   for (const s of stories) take(`story.card:${s.id}`, actPhotos(s.activityId), 1, splitList(s.photoIds));
@@ -129,10 +155,6 @@ export function photoPlan(c: Content): PhotoPlan {
   take("safety.photos", tagged("安全教育"), 4);
 
   // 4. 內頁圖文、故事照片、KPI
-  for (const a of withPhotos) {
-    const n = c.activityBlocks.filter((b) => b.activityId === a.id && b.kind !== "參與與回饋").length;
-    take(`act.side:${a.id}`, actPhotos(a.id), n);
-  }
   for (const s of stories) take(`story.photos:${s.id}`, actPhotos(s.activityId), 4, splitList(s.photoIds));
   for (const k of c.kpis) {
     const ids = splitList(k.photoIds);
@@ -142,12 +164,27 @@ export function photoPlan(c: Content): PhotoPlan {
   for (const y of c.years) take(`results.mosaic:${y.year}`, [...photos.filter((m) => m.year === y.year && has(m, "年度精選")), ...roomiest().filter((m) => m.year === y.year)], 8);
 
   // 5. 剩下的照片放在各場活動頁的相簿：先各場自己的照片
-  for (const a of withPhotos) take(`act.gallery:${a.id}`, actPhotos(a.id), GALLERY_MIN);
+  // 各主題輪流取，避免相簿四張都是同一類畫面
+  const mixed = (list: Media[]) => {
+    const groups = new Map<string, Media[]>();
+    for (const m of free(list)) {
+      const k = splitList(m.theme)[0] ?? "";
+      groups.set(k, [...(groups.get(k) ?? []), m]);
+    }
+    const gs = [...groups.values()];
+    const out: Media[] = [];
+    for (let i = 0; gs.some((g) => g[i]); i++) for (const g of gs) if (g[i]) out.push(g[i]);
+    return out;
+  };
+  for (const a of withPhotos) take(`act.gallery:${a.id}`, mixed(actPhotos(a.id)), GALLERY_MIN);
   // 相簿不足的場次，從其他場次未用的照片補（不限場次，以版面完整為主）
   for (const a of withPhotos) {
     if (a.id === "A115-0822") continue; // 8/22 只用使用者提供的照片
     const need = GALLERY_MIN - (slots.get(`act.gallery:${a.id}`)?.length ?? 0);
-    if (need > 0) take(`act.gallery:${a.id}`, [...roomiestOf(photos.filter((m) => m.activityId !== a.id)), ...free(photos)], need);
+    // 沒有浮潛的場次不借浮潛照片，避免畫面與活動內容不符
+    const snorkelOk = c.activityBlocks.some((b) => b.activityId === a.id && /浮潛/.test(`${b.title}${b.body}`));
+    const fits = (m: Media) => snorkelOk || !isSnorkel(m);
+    if (need > 0) take(`act.gallery:${a.id}`, [...roomiestOf(photos.filter((m) => m.activityId !== a.id)), ...free(photos)].filter(fits), need);
   }
 
   // 6. 故事頁照片牆：其餘所有照片
