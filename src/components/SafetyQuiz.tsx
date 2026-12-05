@@ -74,7 +74,7 @@ export function SafetyQuiz() {
   const correct = answers.filter((a, i) => a === QUESTIONS[i].answer).length;
 
   return (
-    <div>
+    <div data-float-avoid>
       <div className="sticky top-16 z-10 -mx-4 mb-6 border-b border-deep/10 bg-white/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
         <div className="flex items-center justify-between gap-4 text-[15px] font-semibold">
           <span>已作答 {done}／{QUESTIONS.length}</span>

@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContent } from "@/lib/cms";
-import { formatDate, lineUrl, mediaMap, registrationOpen } from "@/lib/view";
+import { formatDate, mediaMap, registrationOpen } from "@/lib/view";
 import { photoPlan } from "@/lib/photo-plan";
 import { StatusBadge, TypeChips } from "@/components/cards";
 import { Gallery } from "@/components/Gallery";
 import { Icon } from "@/components/Icon";
 import { Photo } from "@/components/Photo";
 import { Quotes } from "@/components/Quotes";
-import { Callout, LineCta, SafetyNote } from "@/components/ui";
+import { Callout, SafetyNote } from "@/components/ui";
 
 export const revalidate = 300;
 
@@ -41,7 +41,6 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   const a = c.activities.find((x) => x.id === id);
   if (!a) notFound();
   const d = formatDate(a.date);
-  const line = lineUrl(c);
   const past = a.status === "已完成";
   const mm = mediaMap(c);
   const plan = photoPlan(c);
@@ -153,9 +152,9 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
           ) : null}
 
           {photos.length ? (
-            <section>
+            <section id="gallery" className="scroll-mt-28">
               <h2 className="text-2xl font-black">活動照片</h2>
-              <p className="mt-1 text-sm text-ink-soft">點照片放大，可左右滑動或用方向鍵切換。</p>
+              <p className="mt-1 text-sm text-ink-soft">本場完整相簿，共 {photos.length} 張（頁首與段落照片不重複列出）。點照片放大，可左右滑動或用方向鍵切換。</p>
               <div className="mt-4"><Gallery items={photos.map((m) => ({ id: m.id, src: m.src, alt: m.alt, caption: m.caption, pending: m.consent !== "已授權", date: ownDate(m) ? m.date : undefined }))} /></div>
             </section>
           ) : null}
@@ -240,7 +239,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
                   {past ? "本活動已完成" : a.status === "規劃中" ? "報名尚未開放" : "目前不開放報名"}
                 </p>
               )}
-              {past ? <Link href="/activities" className="btn-outline text-deep">看即將舉行的活動</Link> : <LineCta url={line} />}
+              {past ? <Link href="/activities" className="btn-outline text-deep">看即將舉行的活動</Link> : null}
             </div>
           </div>
         </aside>

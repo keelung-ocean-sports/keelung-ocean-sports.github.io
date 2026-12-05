@@ -89,7 +89,7 @@ export default async function SafetyPage() {
         </ol>
       </section>
 
-      <section className="bg-deep py-16 text-shallow">
+      <section id="gonogo" className="scroll-mt-24 bg-deep py-16 text-shallow">
         <div className="container-page">
           <p className="eyebrow !text-sand">GO / NO-GO</p>
           <h2 className="mt-2 text-3xl font-black !text-white">Go／No-Go 決策流程</h2>

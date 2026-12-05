@@ -21,6 +21,11 @@ export function Wordmark({ light = false }: { light?: boolean }) {
 
 export function SiteHeader({ lineUrl }: { lineUrl?: string }) {
   const [open, setOpen] = useState(false);
+  // 選單打開時通知浮動 LINE 按鈕隱藏，避免擋到選單
+  useEffect(() => {
+    if (open) document.documentElement.dataset.menuOpen = "true";
+    else delete document.documentElement.dataset.menuOpen;
+  }, [open]);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -57,11 +62,6 @@ export function SiteHeader({ lineUrl }: { lineUrl?: string }) {
           </ul>
         </nav>
         <div className="flex items-center gap-2">
-          {lineUrl ? (
-            <a href={lineUrl} target="_blank" rel="noopener noreferrer" className="hidden min-h-[44px] items-center gap-1.5 rounded-full bg-[#06C755] px-4 text-sm font-bold text-white hover:bg-[#05a648] sm:inline-flex">
-              <Icon name="line" className="h-5 w-5" />加入LINE
-            </a>
-          ) : null}
           <button
             type="button"
             className="grid h-11 w-11 place-items-center rounded-full text-deep hover:bg-shallow/40 lg:hidden"
@@ -88,7 +88,7 @@ export function SiteHeader({ lineUrl }: { lineUrl?: string }) {
             {lineUrl ? (
               <li className="pt-2">
                 <a href={lineUrl} target="_blank" rel="noopener noreferrer" className="btn-line w-full">
-                  <Icon name="line" />加入官方LINE
+                  <Icon name="line" />加 LINE 收活動通知
                 </a>
               </li>
             ) : null}

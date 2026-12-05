@@ -17,7 +17,7 @@ export function SelfRating() {
       ? "報到時把這些分數告訴教練，教練可能會安排近岸、跪姿開始或加強陪同。怕水、沒信心都很正常，這不是淘汰。"
       : "看起來狀態不錯。實際分組仍由教練綜合檢測、健康告知與當天海況決定。";
   return (
-    <div className="card p-6">
+    <div className="card p-6" data-float-avoid>
       <h3 className="text-xl font-bold">試試看：三項自評</h3>
       <p className="mt-1 text-sm text-ink-soft">體驗用，不會送出或記錄，也不代表下水資格。</p>
       <div className="mt-5 space-y-5">

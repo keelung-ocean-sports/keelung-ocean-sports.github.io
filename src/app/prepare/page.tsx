@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { getContent } from "@/lib/cms";
-import { lineUrl } from "@/lib/view";
 import { photoPlan } from "@/lib/photo-plan";
 import { Photo } from "@/components/Photo";
 import { PrepChecklist } from "@/components/PrepChecklist";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Callout, LineCta, PageHero, SectionTitle } from "@/components/ui";
+import { Callout, PageHero, SectionTitle } from "@/components/ui";
 
 export const revalidate = 300;
 export const metadata: Metadata = { title: "行前準備", description: "海洋活動行前準備：服裝裝備、健康提醒、安全教育、科技體適能、海況與延期說明。", alternates: { canonical: "/prepare/" } };
@@ -17,6 +16,13 @@ const NOTICE_TYPES = [
   { t: "延期", d: "本場改期，新日期以官方LINE或電話通知為準。" },
   { t: "取消", d: "本場停止辦理，後續安排以主辦單位通知為準。" },
 ];
+
+/** 共通段落只留摘要，完整內容連到專頁 */
+const MORE: Record<string, { href: string; label: string }> = {
+  安全教育: { href: "/safety#rescue", label: "到海洋安全學院看救溺五步與情境題" },
+  科技體適能流程: { href: "/fitness", label: "看科技體適能的現場流程" },
+  海況與延期: { href: "/safety#gonogo", label: "看 Go／No-Go 怎麼判斷" },
+};
 
 export default async function PreparePage() {
   const c = await getContent();
@@ -33,6 +39,9 @@ export default async function PreparePage() {
               <p className="text-sm font-black text-teal">STEP {i + 1}｜{b.kind}</p>
               <h2 className="mt-1 text-xl font-bold">{b.title}</h2>
               <p className="mt-2 whitespace-pre-line text-[16px]">{b.body}</p>
+              {MORE[b.kind] ? (
+                <Link href={MORE[b.kind].href} className="mt-3 inline-flex items-center gap-1 font-bold text-teal hover:text-deep">{MORE[b.kind].label}<Icon name="arrow" className="h-4 w-4" /></Link>
+              ) : null}
             </section>
           ))}
         </div>
@@ -46,11 +55,15 @@ export default async function PreparePage() {
               <Link href="/activities" className="btn-outline justify-between text-deep">活動與正式報名<Icon name="arrow" className="h-4 w-4" /></Link>
             </div>
           </div>
-          <LineCta url={lineUrl(c)} />
         </aside>
       </div>
       <section className="container-page pb-6">
-        <SectionTitle eyebrow="NOTICES" title="活動異動怎麼看？" />
+        <SectionTitle eyebrow="MEETING & NOTICES" title="集合與異動" />
+        <div className="card mb-4 p-5">
+          <h3 className="text-lg font-bold">集合</h3>
+          <p className="mt-1 text-[15px] text-ink-soft">每場的集合時間、地點與特別事項寫在該場活動頁的「集合資訊」；報名後主辦單位也會再通知。請提早到場完成報到與裝備確認。</p>
+          <Link href="/activities" className="mt-2 inline-flex items-center gap-1 font-bold text-teal hover:text-deep">到活動頁看集合資訊<Icon name="arrow" className="h-4 w-4" /></Link>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {NOTICE_TYPES.map((n) => (
             <div key={n.t} className="card p-5"><h3 className="text-lg font-bold">{n.t}</h3><p className="mt-1 text-[15px] text-ink-soft">{n.d}</p></div>
