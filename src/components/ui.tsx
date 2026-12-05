@@ -105,7 +105,7 @@ export function LineCta({ url, compact = false }: { url?: string; compact?: bool
   if (!url) return null;
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" className={`btn-line ${compact ? "!min-h-[44px] !px-4 !py-2 text-sm" : ""}`}>
-      <Icon name="line" />加入官方LINE
+      <Icon name="line" />加 LINE 收活動通知
     </a>
   );
 }

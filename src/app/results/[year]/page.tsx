@@ -273,8 +273,19 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
         <div className="container-page">
           <SectionTitle eyebrow="02 MOMENTS" title="年度精彩照片、故事及影音" />
           {stories.length ? (
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {stories.slice(0, 6).map((s) => <StoryCard key={s.id} s={s} c={c} photo={plan.one(`results.story:${s.id}`) ?? null} />)}
+            <div>
+              <p className="mb-4 text-[15px] text-ink-soft">成果館只留少量年度代表照片；每篇故事與每場完整相簿，請點進故事或活動頁。</p>
+              <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                {stories.map((s) => (
+                  <li key={s.id}>
+                    <Link href={`/stories/${s.id}`} className="group flex h-full flex-col rounded-2xl bg-white p-5 ring-1 ring-deep/10 transition hover:ring-teal">
+                      <span className="font-bold text-deep group-hover:text-teal">{s.title}</span>
+                      {s.summary ? <span className="mt-1 text-[15px] text-ink-soft">{s.summary}</span> : null}
+                      <span className="mt-auto pt-3 text-[13px] text-ink-soft/80">{formatDate(s.date).full}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
           <div className="mt-10">

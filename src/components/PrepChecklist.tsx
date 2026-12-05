@@ -37,7 +37,7 @@ export function PrepChecklist() {
     try { localStorage.removeItem(KEY); } catch {}
   };
   return (
-    <div className="card p-6">
+    <div className="card p-6" data-float-avoid>
       <div className="flex items-center justify-between">
         <h3 className="text-xl font-bold">我的出發前檢查</h3>
         <span className="text-sm font-bold text-teal">{n}／{ITEMS.length}</span>

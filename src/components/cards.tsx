@@ -75,9 +75,9 @@ export function StoryCard({ s, c, compact = false, photo }: { s: Story; c: Conte
           {cover ? <Photo m={cover} className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.03]" sizes="(max-width: 768px) 100vw, 33vw" /> : null}
         </div>
         <div className="p-5">
-          <p className="text-sm font-bold text-teal">{d.full}</p>
-          <h3 className="mt-1 text-xl font-bold group-hover:text-teal">{s.title}</h3>
+          <h3 className="text-xl font-bold group-hover:text-teal">{s.title}</h3>
           {s.summary ? <p className="mt-2 text-[15px] text-ink-soft">{s.summary}</p> : null}
+          <p className="mt-3 text-[13px] text-ink-soft/80">{d.full}</p>
         </div>
       </Link>
     </article>

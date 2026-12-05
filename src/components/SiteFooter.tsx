@@ -9,7 +9,7 @@ export function SiteFooter({ c }: { c: Content }) {
   const line = lineUrl(c);
   const s = c.settings;
   return (
-    <footer className="mt-24 bg-deep text-shallow">
+    <footer className="mt-24 bg-deep text-shallow" data-float-avoid>
       <div className="container-page grid gap-10 py-14 md:grid-cols-[1.3fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-4">

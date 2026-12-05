@@ -10,7 +10,7 @@ import { ResultVideo } from "@/components/ResultVideo";
 import { Photo } from "@/components/Photo";
 import { Quotes } from "@/components/Quotes";
 import { Callout, LineCta, SectionTitle } from "@/components/ui";
-import { HOME_THEMES as THEMES, photoPlan } from "@/lib/photo-plan";
+import { HOME_SCENE, HOME_THEMES as THEMES, photoPlan } from "@/lib/photo-plan";
 
 export const revalidate = 300;
 
@@ -43,7 +43,6 @@ export default async function HomePage() {
   const resultsBg = plan.one("home.resultsBg");
   const ideaPhoto = plan.one("home.idea");
   const safetyPhoto = plan.one("home.safety");
-  const mosaic = plan.many("home.mosaic");
 
   const stats = [
     { k: kpi("S01"), label: "實體活動名冊", note: "9 個活動日、15 個活動時段" },
@@ -119,36 +118,32 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {/* 4 理念與在地海洋：編輯式左右排版 */}
+      {/* 4 現場片段：用一場真實活動的紀錄帶出俱樂部的做法（取代原本重複的俱樂部介紹） */}
       <section className="container-page grid items-center gap-10 py-20 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <div className="relative">
           {ideaPhoto ? <Photo m={ideaPhoto} className="aspect-[4/3] rounded-[2rem] shadow-2xl shadow-deep/20" sizes="(max-width: 1024px) 100vw, 55vw" /> : null}
-          <p className="absolute -bottom-5 right-4 max-w-[78%] rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-deep shadow-lg sm:right-8">
-            下水前，先把安全說清楚：每一場都從帳篷下的行前說明開始。
-          </p>
         </div>
         <div>
-          <p className="eyebrow">OUR WAY</p>
-          <h2 className="mt-2 text-[28px] font-black leading-tight sm:text-[38px]">讓海洋運動，<br className="sm:hidden" />成為基隆人的日常</h2>
-          <p className="mt-4 text-[17px] leading-8 text-ink-soft">
-            {c.settings.tagline_long || "外木山海興有消波塊圍出的入水區，天氣好時能遠望基隆嶼。我們把這片海變成社區的運動場。"}
-          </p>
-          <ol className="mt-8 space-y-6">
+          <p className="eyebrow">現場片段</p>
+          <h2 className="mt-2 text-[28px] font-black leading-tight sm:text-[38px]">{HOME_SCENE.title}</h2>
+          <p className="mt-4 text-[17px] leading-8 text-ink-soft">{HOME_SCENE.text}</p>
+          <p className="mt-2 text-sm text-ink-soft">{HOME_SCENE.when}</p>
+          <ul className="mt-8 space-y-4">
             {[
               { t: "安全是第一堂課", d: "下水前完成安全教育、科技體適能報到與裝備確認；海況由教練做 Go／No-Go 判斷。" },
-              { t: "人與海洋共存", d: "在運動中觀察海岸、海洋生物與海漂垃圾，把親海的感動變成守護海洋的行動。" },
-              { t: "每個人都能參與", d: "親子家庭、社區長者、身心障礙夥伴與青年志工，依能力分組、調整陪同人力。" },
-            ].map((p, i) => (
-              <li key={p.t} className="flex gap-4">
-                <span className="text-3xl font-black leading-none text-teal/40 tabular-nums">0{i + 1}</span>
-                <div>
-                  <h3 className="text-xl font-bold">{p.t}</h3>
-                  <p className="mt-1 text-[15px] leading-7 text-ink-soft">{p.d}</p>
-                </div>
+              { t: "依能力分組", d: "親子家庭、社區長者、身心障礙夥伴與青年志工，依能力分組、調整陪同人力。" },
+              { t: "邊玩邊認識海", d: "在運動中觀察海岸、海洋生物與海漂垃圾。" },
+            ].map((p) => (
+              <li key={p.t} className="flex gap-3">
+                <Icon name="check" className="mt-1 h-5 w-5 shrink-0 text-teal" />
+                <p className="text-[15px] leading-7 text-ink-soft"><b className="text-deep">{p.t}</b>｜{p.d}</p>
               </li>
             ))}
-          </ol>
-          <Link href="/about" className="mt-8 inline-flex items-center gap-1 font-bold text-teal hover:text-deep">認識俱樂部<Icon name="arrow" className="h-4 w-4" /></Link>
+          </ul>
+          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
+            <Link href={`/activities/${HOME_SCENE.activityId}`} className="inline-flex items-center gap-1 font-bold text-teal hover:text-deep">看這一場的紀錄<Icon name="arrow" className="h-4 w-4" /></Link>
+            <Link href="/about" className="inline-flex items-center gap-1 font-bold text-teal hover:text-deep">認識俱樂部<Icon name="arrow" className="h-4 w-4" /></Link>
+          </div>
         </div>
       </section>
 
@@ -213,8 +208,7 @@ export default async function HomePage() {
               })}
             </ul>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/activities" className="btn-teal">看活動日曆<Icon name="arrow" className="h-4 w-4" /></Link>
-              <LineCta url={line} />
+              <Link href="/activities" className="btn-teal">看全部活動回顧<Icon name="arrow" className="h-4 w-4" /></Link>
             </div>
           </div>
         )}
@@ -327,15 +321,6 @@ export default async function HomePage() {
               {stories.slice(1, 3).map((s) => <StoryCard key={s.id} s={s} c={c} compact photo={plan.one(`home.story:${s.id}`) ?? null} />)}
             </div>
           </div>
-          {mosaic.length >= 4 ? (
-            <Link href="/stories#photo-wall" className="group mt-6 grid grid-cols-3 gap-2 overflow-hidden rounded-3xl sm:grid-cols-5" aria-label="前往照片牆">
-              {mosaic.map((m, i) => (
-                <span key={m.id} className={`relative block aspect-square overflow-hidden ${i > 2 ? "hidden sm:block" : ""}`}>
-                  <Photo m={m} className="absolute inset-0 transition-transform duration-700 group-hover:scale-105" sizes="(max-width: 640px) 33vw, 20vw" />
-                </span>
-              ))}
-            </Link>
-          ) : null}
           {quotes.length ? (
             <div className="mt-12">
               <p className="eyebrow">VOICES</p>
@@ -364,12 +349,12 @@ export default async function HomePage() {
       </section>
 
       {/* 11 官方LINE與會員回流 */}
-      <section className="container-page py-20">
+      <section className="container-page py-20" data-float-avoid>
         <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-teal to-deep p-8 text-white sm:p-12">
           <Icon name="wave" className="absolute -right-6 -top-6 h-48 w-48 text-white/10" />
           <p className="eyebrow !text-sand">JOIN THE CLUB</p>
-          <h2 className="mt-2 text-3xl font-black !text-white sm:text-4xl">下一次，一起去海邊運動吧！</h2>
-          <p className="mt-3 max-w-xl text-white/90">加入官方LINE，接收活動公告、海況延期通知與俱樂部後續活動。報名以主辦單位公告的正式表單為準。</p>
+          <h2 className="mt-2 text-3xl font-black !text-white sm:text-4xl">想收到下一季的活動通知？</h2>
+          <p className="mt-3 max-w-xl text-white/90">{upcoming.length ? "" : "新一季活動規劃中，尚未開放報名。"}加入官方LINE，開放報名、海況延期與臨時異動都會先通知你；報名以主辦單位公告的正式表單為準。</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <LineCta url={line} />
             <Link href="/prepare" className="btn-outline text-white">第一次參加？看行前準備</Link>

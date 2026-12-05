@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { getContent } from "@/lib/cms";
-import { lineUrl, splitList, todayTaipei } from "@/lib/view";
+import { splitList, todayTaipei } from "@/lib/view";
 import { photoPlan } from "@/lib/photo-plan";
 import { ActivityBrowser, type ActivityLite } from "@/components/ActivityBrowser";
-import { Callout, LineCta, PageHero } from "@/components/ui";
+import { Callout, PageHero } from "@/components/ui";
 
 export const revalidate = 300;
 export const metadata: Metadata = { title: "海洋活動與報名", description: "SUP、浮潛、親子、共融海洋活動日曆、報名與活動回顧。", alternates: { canonical: "/activities/" } };
@@ -23,7 +23,6 @@ export default async function ActivitiesPage() {
   return (
     <>
       <PageHero eyebrow="ACTIVITIES & SIGN-UP" title="海洋活動與報名" lead="查看活動日曆、報名狀態與行前須知。已完成的活動保留為年度活動回顧。">
-        <div className="mt-6"><LineCta url={lineUrl(c)} /></div>
       </PageHero>
       <div className="container-page py-12">
         {!hasUpcoming ? (

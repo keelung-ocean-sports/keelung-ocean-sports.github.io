@@ -86,7 +86,7 @@ export default async function AboutPage() {
         <Callout title="發展中，尚未正式實施">
           協會正規劃以「海洋公民歷程護照」銜接參與任務、積分與人才培力，並將資金池與留才機制列為制度發展方向。目前網站不提供會員登入、個人積分或證照認證；會員資訊與活動通知請先加入官方LINE。
         </Callout>
-        <div className="mt-6"><LineCta url={lineUrl(c)} /></div>
+        <div className="mt-6" data-float-avoid><LineCta url={lineUrl(c)} /></div>
       </section>
 
       {partners.length ? (
